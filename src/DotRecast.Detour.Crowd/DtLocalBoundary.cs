@@ -33,6 +33,7 @@ namespace DotRecast.Detour.Crowd
 
         private RcVec3f m_center = new RcVec3f();
         private List<DtSegment> m_segs = new List<DtSegment>();
+        private readonly Stack<DtSegment> m_freeSegs = new Stack<DtSegment>();
         private long[] m_polys = new long[MAX_LOCAL_POLYS];
         private int m_npolys;
 
@@ -45,13 +46,24 @@ namespace DotRecast.Detour.Crowd
         {
             m_center.X = m_center.Y = m_center.Z = float.MaxValue;
             m_npolys = 0;
+            ClearSegments();
+        }
+
+        private void ClearSegments()
+        {
+            foreach (var seg in m_segs)
+                m_freeSegs.Push(seg);
+
             m_segs.Clear();
         }
 
         protected void AddSegment(float dist, RcSegmentVert s)
         {
             // Insert neighbour based on the distance.
-            DtSegment seg = new DtSegment();
+            if (m_segs.Count >= MAX_LOCAL_SEGS && dist >= m_segs[m_segs.Count - 1].d)
+                return;
+
+            DtSegment seg = m_freeSegs.Count > 0 ? m_freeSegs.Pop() : new DtSegment();
             seg.s[0] = s.vmin;
             seg.s[1] = s.vmax;
             //RcArrays.Copy(s, seg.s, 6);
@@ -62,11 +74,6 @@ namespace DotRecast.Detour.Crowd
             }
             else if (dist >= m_segs[m_segs.Count - 1].d)
             {
-                if (m_segs.Count >= MAX_LOCAL_SEGS)
-                {
-                    return;
-                }
-
                 m_segs.Add(seg);
             }
             else
@@ -86,6 +93,7 @@ namespace DotRecast.Detour.Crowd
 
             while (m_segs.Count > MAX_LOCAL_SEGS)
             {
+                m_freeSegs.Push(m_segs[m_segs.Count - 1]);
                 m_segs.RemoveAt(m_segs.Count - 1);
             }
         }
@@ -107,7 +115,7 @@ namespace DotRecast.Detour.Crowd
             if (status.Succeeded())
             {
                 // Secondly, store all polygon edges.
-                m_segs.Clear();
+                ClearSegments();
                 Span<RcSegmentVert> segs = stackalloc RcSegmentVert[MAX_SEGS_PER_POLY];
                 int nsegs = 0;
 

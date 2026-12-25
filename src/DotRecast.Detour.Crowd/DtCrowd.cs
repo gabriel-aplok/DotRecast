@@ -124,6 +124,12 @@ namespace DotRecast.Detour.Crowd
         private readonly Dictionary<int, DtCrowdAgent> _agents;
         private readonly List<DtCrowdAgent> _activeAgents;
 
+        private readonly RcSortedQueue<DtCrowdAgent> _replanQueue =
+            new RcSortedQueue<DtCrowdAgent>((a1, a2) => a2.targetReplanTime.CompareTo(a1.targetReplanTime));
+
+        private readonly RcSortedQueue<DtCrowdAgent> _topologyQueue =
+            new RcSortedQueue<DtCrowdAgent>((a1, a2) => a2.topologyOptTime.CompareTo(a1.topologyOptTime));
+
         private readonly DtPathQueue _pathQ;
 
         private readonly DtObstacleAvoidanceParams[] _obstacleQueryParams;
@@ -572,7 +578,8 @@ namespace DotRecast.Detour.Crowd
         {
             using var timer = _telemetry.ScopedTimer(DtCrowdTimerLabel.UpdateMoveRequest);
 
-            RcSortedQueue<DtCrowdAgent> queue = new RcSortedQueue<DtCrowdAgent>((a1, a2) => a2.targetReplanTime.CompareTo(a1.targetReplanTime));
+            RcSortedQueue<DtCrowdAgent> queue = _replanQueue;
+            queue.Clear();
 
             // Fire off new requests.
             for (var i = 0; i < agents.Count; i++)
@@ -835,7 +842,8 @@ namespace DotRecast.Detour.Crowd
         {
             using var timer = _telemetry.ScopedTimer(DtCrowdTimerLabel.UpdateTopologyOptimization);
 
-            RcSortedQueue<DtCrowdAgent> queue = new RcSortedQueue<DtCrowdAgent>((a1, a2) => a2.topologyOptTime.CompareTo(a1.topologyOptTime));
+            RcSortedQueue<DtCrowdAgent> queue = _topologyQueue;
+            queue.Clear();
 
             for (var i = 0; i < agents.Count; i++)
             {

@@ -30,6 +30,7 @@ namespace DotRecast.Detour.Crowd
         private readonly float _cellSize;
         private readonly float _invCellSize;
         private readonly Dictionary<long, List<DtCrowdAgent>> _items;
+        private readonly Stack<List<DtCrowdAgent>> _freeCells = new Stack<List<DtCrowdAgent>>();
 
         public DtProximityGrid(float cellSize)
         {
@@ -58,6 +59,12 @@ namespace DotRecast.Detour.Crowd
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear()
         {
+            foreach (var cell in _items.Values)
+            {
+                cell.Clear();
+                _freeCells.Push(cell);
+            }
+
             _items.Clear();
         }
 
@@ -75,7 +82,7 @@ namespace DotRecast.Detour.Crowd
                     long key = CombineKey(x, y);
                     if (!_items.TryGetValue(key, out var ids))
                     {
-                        ids = new List<DtCrowdAgent>();
+                        ids = _freeCells.Count > 0 ? _freeCells.Pop() : new List<DtCrowdAgent>();
                         _items.Add(key, ids);
                     }
 
