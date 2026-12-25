@@ -1,5 +1,7 @@
 # DotRecast
 
+> This is a modified fork of [ikpil/DotRecast](https://github.com/ikpil/DotRecast), based on `2026.3.1`. It reduces allocations in crowd updates.
+
 *DotRecast is C# Recast & Detour, a port of [recastnavigation](https://github.com/recastnavigation/recastnavigation) and [recast4j](https://github.com/ppiastucki/recast4j) to the C# language.*  
 *If you'd like to support the project, we'd appreciate starring(⭐) our repos on Github for more visibility.*
 
